@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Journeys - PROgress Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="page-title">
+                <i class="bi bi-people me-2"></i>Individual Patient Journeys
+            </h2>
+            <p class="text-muted">Track and analyze individual patient progress through the survey timeline</p>
+        </div>
+    </div>
+    
+    <!-- Filter Bar -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 filter-card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 mb-2">
+                            <input type="text" class="form-control" placeholder="Search by Patient ID..." id="searchInput">
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <select class="form-select" id="stageFilter">
+                                <option value="">All Stages</option>
+                                <option value="Stage I">Stage I</option>
+                                <option value="Stage II">Stage II</option>
+                                <option value="Stage III">Stage III</option>
+                                <option value="Stage IV">Stage IV</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <select class="form-select" id="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="Active">Active</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <button class="btn btn-primary w-100" onclick="applyFilters()">
+                                <i class="bi bi-funnel me-2"></i>Filter
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-2 text-end">
+                            <span class="badge bg-light text-dark">
+                                <i class="bi bi-people me-1"></i>
+                                Showing <span id="patientCount">{{ patients|length }}</span> patients
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Patient Cards Grid -->
+    <div class="row" id="patientGrid">
+        {% for patient in patients %}
+        <div class="col-xl-6 mb-4 patient-card-wrapper" data-stage="{{ patient.stage }}" data-status="{{ patient.status }}">
+            <div class="card border-0 patient-card h-100">
+                <div class="card-header bg-white border-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1">
+                                <i class="bi bi-person-circle me-2"></i>{{ patient.id }}
+                            </h5>
+                            <div>
+                                <span class="badge bg-primary-light text-primary me-2">{{ patient.stage }}</span>
+                                <span class="badge 
+                                    {% if patient.status == 'Active' %}bg-success{% elif patient.status == 'Pending' %}bg-warning{% else %}bg-info{% endif %}">
+                                    {{ patient.status }}
+                                </span>
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewPatientDetails('{{ patient.id }}')">
+                            <i class="bi bi-eye me-1"></i>View Details
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted d-block">Survey Progress</small>
+                            <div class="progress mt-2" style="height: 25px;">
+                                <div class="progress-bar bg-gradient-primary" 
+                                     role="progressbar" 
+                                     style="width: {{ patient.progress }}%">
+                                    {{ patient.progress }}%
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block">Response Metrics</small>
+                            <div class="mt-2">
+                                <canvas id="patientChart{{ loop.index }}" height="50"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-4">
+                            <div class="metric-box">
+                                <div class="metric-value">{{ patient.responses }}</div>
+                                <div class="metric-label">Responses</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="metric-box">
+                                <div class="metric-value">{{ patient.progress }}%</div>
+                                <div class="metric-label">Completion</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="metric-box">
+                                <div class="metric-value">{{ patient.last_activity }}</div>
+                                <div class="metric-label">Last Active</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Patient Timeline -->
+                    <div class="timeline-section mt-3 pt-3 border-top">
+                        <small class="text-muted d-block mb-2">Journey Timeline</small>
+                        <div class="timeline-horizontal">
+                            <div class="timeline-item completed">
+                                <div class="timeline-badge">
+                                    <i class="bi bi-check"></i>
+                                </div>
+                                <span>Entry</span>
+                            </div>
+                            <div class="timeline-item {% if patient.progress > 20 %}completed{% endif %}">
+                                <div class="timeline-badge">
+                                    {% if patient.progress > 20 %}<i class="bi bi-check"></i>{% endif %}
+                                </div>
+                                <span>Time A</span>
+                            </div>
+                            <div class="timeline-item {% if patient.progress > 40 %}completed{% endif %}">
+                                <div class="timeline-badge">
+                                    {% if patient.progress > 40 %}<i class="bi bi-check"></i>{% endif %}
+                                </div>
+                                <span>Time B</span>
+                            </div>
+                            <div class="timeline-item {% if patient.progress > 60 %}completed{% endif %}">
+                                <div class="timeline-badge">
+                                    {% if patient.progress > 60 %}<i class="bi bi-check"></i>{% endif %}
+                                </div>
+                                <span>Time C</span>
+                            </div>
+                            <div class="timeline-item {% if patient.progress > 80 %}completed{% endif %}">
+                                <div class="timeline-badge">
+                                    {% if patient.progress > 80 %}<i class="bi bi-check"></i>{% endif %}
+                                </div>
+                                <span>Time D</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Patient Details Modal -->
+    <div class="modal fade" id="patientDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-gradient-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-person-badge me-2"></i>Patient Journey Details
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Clinical Information</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Stage:</strong> <span id="modalStage"></span></li>
+                                <li><strong>Diagnosis Date:</strong> <span id="modalDiagnosis"></span></li>
+                                <li><strong>Treatment Plan:</strong> <span id="modalTreatment"></span></li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Survey Metrics</h6>
+                            <canvas id="modalChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <h6>Quality of Life Indicators</h6>
+                            <canvas id="qolChart" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-title {
+        color: #2c3e50;
+        font-weight: 600;
+    }
+    
+    .filter-card {
+        background-color: #f8f9fa;
+    }
+    
+    .patient-card {
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    
+    .patient-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+    }
+    
+    .bg-primary-light {
+        background-color: rgba(233, 30, 99, 0.1);
+        color: #e91e63;
+    }
+    
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);
+    }
+    
+    .metric-box {
+        text-align: center;
+        padding: 10px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+    }
+    
+    .metric-value {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+    
+    .metric-label {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+    }
+    
+    .timeline-horizontal {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+    }
+    
+    .timeline-horizontal::before {
+        content: '';
+        position: absolute;
+        top: 15px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background-color: #dee2e6;
+        z-index: 0;
+    }
+    
+    .timeline-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .timeline-badge {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: #fff;
+        border: 2px solid #dee2e6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 5px;
+    }
+    
+    .timeline-item.completed .timeline-badge {
+        background-color: #e91e63;
+        border-color: #e91e63;
+        color: white;
+    }
+    
+    .timeline-item span {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);
+        border: none;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(233, 30, 99, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize mini charts for each patient
+    {% for patient in patients %}
+    const ctx{{ loop.index }} = document.getElementById('patientChart{{ loop.index }}');
+    if (ctx{{ loop.index }}) {
+        new Chart(ctx{{ loop.index }}.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: ['Entry', 'A', 'B', 'C', 'D'],
+                datasets: [{
+                    data: [100, 95, 85, 78, {{ patient.progress }}],
+                    borderColor: 'rgba(233, 30, 99, 1)',
+                    backgroundColor: 'rgba(233, 30, 99, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { enabled: false }
+                },
+                scales: {
+                    y: { display: false },
+                    x: { display: false }
+                }
+            }
+        });
+    }
+    {% endfor %}
+    
+    // Filter functions
+    function applyFilters() {
+        const searchValue = document.getElementById('searchInput').value.toLowerCase();
+        const stageFilter = document.getElementById('stageFilter').value;
+        const statusFilter = document.getElementById('statusFilter').value;
+        
+        let visibleCount = 0;
+        const cards = document.querySelectorAll('.patient-card-wrapper');
+        
+        cards.forEach(card => {
+            const stage = card.dataset.stage;
+            const status = card.dataset.status;
+            const patientId = card.querySelector('h5').textContent.toLowerCase();
+            
+            let show = true;
+            
+            if (searchValue && !patientId.includes(searchValue)) {
+                show = false;
+            }
+            if (stageFilter && stage !== stageFilter) {
+                show = false;
+            }
+            if (statusFilter && status !== statusFilter) {
+                show = false;
+            }
+            
+            card.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+        
+        document.getElementById('patientCount').textContent = visibleCount;
+    }
+    
+    // View patient details
+    function viewPatientDetails(patientId) {
+        // Populate modal with patient details
+        document.getElementById('modalStage').textContent = 'Stage II';
+        document.getElementById('modalDiagnosis').textContent = '2024-03-15';
+        document.getElementById('modalTreatment').textContent = 'Surgery + Chemotherapy';
+        
+        // Show modal
+        const modal = new bootstrap.Modal(document.getElementById('patientDetailsModal'));
+        modal.show();
+        
+        // Initialize charts in modal
+        setTimeout(() => {
+            const modalCtx = document.getElementById('modalChart');
+            if (modalCtx) {
+                new Chart(modalCtx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Completed', 'Pending'],
+                        datasets: [{
+                            data: [75, 25],
+                            backgroundColor: ['#e91e63', '#e0e0e0']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+            }
+            
+            const qolCtx = document.getElementById('qolChart');
+            if (qolCtx) {
+                new Chart(qolCtx.getContext('2d'), {
+                    type: 'radar',
+                    data: {
+                        labels: ['Physical', 'Emotional', 'Social', 'Functional', 'Pain'],
+                        datasets: [{
+                            label: 'Current',
+                            data: [75, 60, 80, 70, 85],
+                            borderColor: '#e91e63',
+                            backgroundColor: 'rgba(233, 30, 99, 0.2)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scale: {
+                            ticks: { beginAtZero: true, max: 100 }
+                        }
+                    }
+                });
+            }
+        }, 200);
+    }
+    
+    // Search on input
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+</script>
+{% endblock %}

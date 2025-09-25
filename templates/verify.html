@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Verify - PROgress Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-gradient-primary text-white text-center py-4 rounded-top">
+                    <i class="bi bi-shield-check display-4 mb-2"></i>
+                    <h4 class="mb-0">Email Verification</h4>
+                </div>
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <p class="text-muted">
+                            We've sent a 6-digit verification code to:
+                        </p>
+                        <p class="fw-bold text-primary">{{ email }}</p>
+                    </div>
+                    
+                    <form method="POST" action="{{ url_for('verify') }}">
+                        <div class="mb-4">
+                            <label for="otp" class="form-label">Verification Code</label>
+                            <input type="text" 
+                                   class="form-control form-control-lg text-center fw-bold" 
+                                   id="otp" 
+                                   name="otp" 
+                                   placeholder="000000"
+                                   maxlength="6"
+                                   pattern="[0-9]{6}"
+                                   autocomplete="off"
+                                   required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100 py-2">
+                            <i class="bi bi-check-circle me-2"></i>Verify & Login
+                        </button>
+                    </form>
+                    
+                    <div class="text-center mt-4">
+                        <small class="text-muted">
+                            <i class="bi bi-clock me-1"></i>
+                            Code expires in 10 minutes
+                        </small>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="text-center">
+                        <a href="{{ url_for('login') }}" class="text-decoration-none">
+                            <i class="bi bi-arrow-left me-1"></i>Back to Login
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 100%);
+    }
+    
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);
+        border: none;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(233, 30, 99, 0.3);
+    }
+    
+    #otp {
+        letter-spacing: 10px;
+        font-size: 1.5rem;
+    }
+    
+    .form-control:focus {
+        border-color: #e91e63;
+        box-shadow: 0 0 0 0.2rem rgba(233, 30, 99, 0.25);
+    }
+    
+    .card {
+        animation: fadeInUp 0.5s ease;
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-focus on OTP input
+    document.getElementById('otp').focus();
+    
+    // Only allow numbers
+    document.getElementById('otp').addEventListener('input', function(e) {
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+</script>
+{% endblock %}
